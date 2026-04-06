@@ -1,0 +1,59 @@
+#pragma once
+#include "glScene.h"
+#include "Lights/basicLight.h"
+#include "Utils/constants.h"
+
+class SoftShadows : public glScene
+{
+public:
+	SoftShadows() = default;
+	void renderLoop(GLFWwindow* window, double currentTime, renderState& state);
+	void initOpenglProgram(GLFWwindow* window, renderState& state);
+	void setupRenderData(renderState& state);
+	void grabEvent(GLFWwindow* win);
+	void launchProgram();
+	static  void window_size_callback(GLFWwindow* win, int newWidth, int newHeight);
+	void installLights(GLuint renderingProgram);
+	void passOne(renderState& state);
+	void passTwo(renderState& state);
+	void setupShadowBuffers(GLFWwindow* window);
+private:
+
+	const std::vector<glm::vec3> initialLightPositions = {
+		glm::vec3(-3.8f, 2.2f, 1.1f),
+	};
+	std::vector<basicLight> sceneLights = {
+		{initialLightPositions[0],{  0.0f, 0.0f, 0.0f, 1.0f},{ 1.0f, 1.0f, 1.0f, 1.0f },{  1.0f, 1.0f, 1.0f, 1.0f }}
+	};
+
+
+	//Global ambient lighting
+	float globalAmbient[4] = { 0.7f, 0.7f, 0.7f, 1.0f };
+
+	//Material values
+	const float* matAmb = matAmbArr;
+	const float* matDif = matDifArr;
+	const float* matSpe = matSpeArr;
+	float matShi;
+
+	//Material locs
+	GLuint globalAmbLoc, mAmbLoc, mDiffLoc, mSpecLoc, mShiLoc;
+
+	//Light locs
+	GLuint ambLoc, diffLoc, specLoc, posLoc;
+
+	//Shadows
+	GLuint shadowTex, shadowBuffer;
+	glm::mat4 lightVmatrix;
+	glm::mat4 lightPmatrix;
+	glm::mat4 shadowMVP1;
+	glm::mat4 shadowMVP2;
+
+
+	glm::vec3 planeLoc = { 0.0f, 0.0f, 0.0f };
+	glm::vec3 torusLoc = { 1.6f, 0.0f, -0.3f };
+	glm::vec3 pyrLoc = { -1.0f, 0.1f, 0.3f };
+	glm::vec3 cameraLoc = { 0.0f, 0.2f, 6.0f };
+	glm::vec3 origin = { 0.0f, 0.0f, 0.0f };
+	glm::vec3 up = { 0.0f, 1.0f, 0.0f };
+};

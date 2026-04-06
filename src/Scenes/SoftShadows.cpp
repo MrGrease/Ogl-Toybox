@@ -1,0 +1,260 @@
+#include "Scenes/SoftShadows.h"
+#include <GLFW/glfw3.h>
+#include <GL/glew.h>
+#include <glm/ext/matrix_clip_space.hpp>
+#include "MemoryManagers/assetManager.h"
+#include "Mesh/torus.h"
+
+void SoftShadows::renderLoop(GLFWwindow* window, double currentTime, renderState& state)
+{
+    // Empty implementation
+}
+
+void SoftShadows::initOpenglProgram(GLFWwindow* window, renderState& state)
+{
+    // Empty implementation
+}
+
+void SoftShadows::setupRenderData(renderState& state)
+{
+	torus myTorus(0.5f, 0.2f, 48);
+
+	std::vector<int> torusIndices = myTorus.getIndices();
+	std::vector<glm::vec3> torusVertices = myTorus.getVertices();
+	std::vector<glm::vec2> torusTexCoords = myTorus.getTexCoords();
+	std::vector<glm::vec3> torusNormals = myTorus.getNormals();
+
+	std::vector<float> torusPValues;
+	std::vector<float> torusTValues;
+	std::vector<float> torusNValues;
+
+	int torusNumVertices = myTorus.getNumVertices();
+
+	for (int i = 0; i < torusNumVertices; i++) {
+		torusPValues.push_back(torusVertices[i].x);
+		torusPValues.push_back(torusVertices[i].y);
+		torusPValues.push_back(torusVertices[i].z);
+
+		torusTValues.push_back(torusTexCoords[i].s);
+		torusTValues.push_back(torusTexCoords[i].t);
+
+		torusNValues.push_back(torusNormals[i].x);
+		torusNValues.push_back(torusNormals[i].y);
+		torusNValues.push_back(torusNormals[i].z);
+	}
+
+	glGenVertexArrays(numVAOs, state.vao);
+	glBindVertexArray(state.vao[0]);
+	glGenBuffers(numVBOs, state.vbo);
+
+	glBindBuffer(GL_ARRAY_BUFFER, state.vbo[0]);
+	glBufferData(GL_ARRAY_BUFFER, torusPValues.size() * 4, &torusPValues[0], GL_STATIC_DRAW);
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, 0);
+	glEnableVertexAttribArray(0);
+
+	glBindBuffer(GL_ARRAY_BUFFER, state.vbo[1]);
+	glBufferData(GL_ARRAY_BUFFER, torusTValues.size() * 4, &torusTValues[0], GL_STATIC_DRAW);
+	glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 0, 0);
+	glEnableVertexAttribArray(1);
+
+	glBindBuffer(GL_ARRAY_BUFFER, state.vbo[2]);
+	glBufferData(GL_ARRAY_BUFFER, torusNValues.size() * 4, &torusNValues[0], GL_STATIC_DRAW);
+	glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, 0, 0);
+	glEnableVertexAttribArray(2);
+
+	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, state.vbo[3]); // indices
+	glBufferData(GL_ELEMENT_ARRAY_BUFFER, torusIndices.size() * 4, &torusIndices[0], GL_STATIC_DRAW);
+
+	state.vertexCounts[0] = torusIndices.size();
+
+	assetManager* asman = assetManager::getInstance();
+	importedModel* myImportedModel = asman->requestModelByPath(ASSETS_DIR "/Models/pyr.obj");
+
+
+	std::vector<glm::vec3> vert = myImportedModel->getVertices();
+	std::vector<glm::vec2> tex = myImportedModel->getTextureCoords();
+	std::vector<glm::vec3> norm = myImportedModel->getNormals();
+	int numObjVertices = myImportedModel->getNumVertices();
+
+	std::vector<float> PPValues;
+	std::vector<float> PTValues;
+	std::vector<float> PNValues;
+
+	for (int i = 0; i < numObjVertices; i++) {
+		PPValues.push_back((vert[i]).x);
+		PPValues.push_back((vert[i]).y);
+		PPValues.push_back((vert[i]).z);
+		PTValues.push_back((tex[i]).s);
+		PTValues.push_back((tex[i]).t);
+		PNValues.push_back((norm[i]).x);
+		PNValues.push_back((norm[i]).y);
+		PNValues.push_back((norm[i]).z);
+	}
+
+	glBindVertexArray(state.vao[1]);
+	glBindBuffer(GL_ARRAY_BUFFER, state.vbo[4]);
+	glBufferData(GL_ARRAY_BUFFER, PPValues.size() * 4, &PPValues[0], GL_STATIC_DRAW);
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, 0);
+	glEnableVertexAttribArray(0);
+
+	glBindBuffer(GL_ARRAY_BUFFER, state.vbo[5]);
+	glBufferData(GL_ARRAY_BUFFER, PTValues.size() * 4, &PTValues[0], GL_STATIC_DRAW);
+	glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 0, 0);
+	glEnableVertexAttribArray(1);
+
+	glBindBuffer(GL_ARRAY_BUFFER, state.vbo[6]);
+	glBufferData(GL_ARRAY_BUFFER, PNValues.size() * 4, &PNValues[0], GL_STATIC_DRAW);
+	glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, 0, 0);
+	glEnableVertexAttribArray(2);
+
+	state.vertexCounts[1] = numObjVertices;
+
+	importedModel* myImportedModel2 = asman->requestModelByPath(ASSETS_DIR "/Models/plane.obj");
+
+
+	vert = myImportedModel2->getVertices();
+	tex = myImportedModel2->getTextureCoords();
+	norm = myImportedModel2->getNormals();
+	numObjVertices = myImportedModel2->getNumVertices();
+
+	PPValues.clear();
+	PTValues.clear();
+	PNValues.clear();
+
+	PPValues;
+	PTValues;
+	PNValues;
+
+	for (int i = 0; i < numObjVertices; i++) {
+		PPValues.push_back((vert[i]).x);
+		PPValues.push_back((vert[i]).y);
+		PPValues.push_back((vert[i]).z);
+		PTValues.push_back((tex[i]).s);
+		PTValues.push_back((tex[i]).t);
+		PNValues.push_back((norm[i]).x);
+		PNValues.push_back((norm[i]).y);
+		PNValues.push_back((norm[i]).z);
+	}
+
+	glBindVertexArray(state.vao[2]);
+	glBindBuffer(GL_ARRAY_BUFFER, state.vbo[7]);
+	glBufferData(GL_ARRAY_BUFFER, PPValues.size() * 4, &PPValues[0], GL_STATIC_DRAW);
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, 0);
+	glEnableVertexAttribArray(0);
+
+	glBindBuffer(GL_ARRAY_BUFFER, state.vbo[8]);
+	glBufferData(GL_ARRAY_BUFFER, PTValues.size() * 4, &PTValues[0], GL_STATIC_DRAW);
+	glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 0, 0);
+	glEnableVertexAttribArray(1);
+
+	glBindBuffer(GL_ARRAY_BUFFER, state.vbo[9]);
+	glBufferData(GL_ARRAY_BUFFER, PNValues.size() * 4, &PNValues[0], GL_STATIC_DRAW);
+	glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, 0, 0);
+	glEnableVertexAttribArray(2);
+
+	state.vertexCounts[2] = numObjVertices;
+}
+
+void SoftShadows::grabEvent(GLFWwindow* win)
+{
+    //No events!
+}
+
+void SoftShadows::launchProgram()
+{
+    if (!glfwInit()) { exit(EXIT_FAILURE); }
+
+    renderState renderState;
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    GLFWwindow* window = glfwCreateWindow(600, 600, "Soft Shadows", NULL, NULL);
+    glfwMakeContextCurrent(window);
+    glfwSetWindowUserPointer(window, (&renderState));
+
+    if (glewInit() != GLEW_OK) { exit(EXIT_FAILURE); }
+    glfwSwapInterval(1);
+
+    glfwSetWindowSizeCallback(window, window_size_callback);
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+
+    initOpenglProgram(window, renderState);
+
+    while (!glfwWindowShouldClose(window))
+    {
+        renderLoop(window, glfwGetTime(), renderState);
+        glfwSwapBuffers(window);
+        glfwPollEvents();
+        grabEvent(window);
+    }
+
+    glfwDestroyWindow(window);
+    glfwTerminate();
+    exit(EXIT_SUCCESS);
+}
+
+void SoftShadows::window_size_callback(GLFWwindow* win, int newWidth, int newHeight)
+{
+    void* raw = glfwGetWindowUserPointer(win);
+    renderState* state = static_cast<renderState*>(raw);
+    state->aspect = (float)newWidth / (float)newHeight;
+    glViewport(0, 0, newWidth, newHeight);
+    state->pMat = glm::perspective(1.0472f, state->aspect, 0.1f, 1000.0f);
+}
+
+void SoftShadows::installLights(GLuint renderingProgram)
+{
+    float lightPos[3];
+    lightPos[0] = sceneLights[0].position.x;
+    lightPos[1] = sceneLights[0].position.y;
+    lightPos[2] = sceneLights[0].position.z;
+
+    globalAmbLoc = glGetUniformLocation(renderingProgram, "globalAmbient");
+    ambLoc = glGetUniformLocation(renderingProgram, "light.ambient");
+    diffLoc = glGetUniformLocation(renderingProgram, "light.diffuse");
+    specLoc = glGetUniformLocation(renderingProgram, "light.specular");
+    posLoc = glGetUniformLocation(renderingProgram, "light.position");
+    mAmbLoc = glGetUniformLocation(renderingProgram, "material.ambient");
+    mDiffLoc = glGetUniformLocation(renderingProgram, "material.diffuse");
+    mSpecLoc = glGetUniformLocation(renderingProgram, "material.specular");
+    mShiLoc = glGetUniformLocation(renderingProgram, "material.shininess");
+
+    //  set the uniform light and material values in the shader
+    glProgramUniform4fv(renderingProgram, globalAmbLoc, 1, globalAmbient);
+    glProgramUniform4fv(renderingProgram, ambLoc, 1, sceneLights[0].ambient.data());
+    glProgramUniform4fv(renderingProgram, diffLoc, 1, sceneLights[0].diffuse.data());
+    glProgramUniform4fv(renderingProgram, specLoc, 1, sceneLights[0].specular.data());
+    glProgramUniform3fv(renderingProgram, posLoc, 1, lightPos);
+    glProgramUniform4fv(renderingProgram, mAmbLoc, 1, matAmb);
+    glProgramUniform4fv(renderingProgram, mDiffLoc, 1, matDif);
+    glProgramUniform4fv(renderingProgram, mSpecLoc, 1, matSpe);
+    glProgramUniform1f(renderingProgram, mShiLoc, matShi);
+}
+
+void SoftShadows::passOne(renderState& state)
+{
+    // Empty implementation
+}
+
+void SoftShadows::passTwo(renderState& state)
+{
+    // Empty implementation
+}
+
+void SoftShadows::setupShadowBuffers(GLFWwindow* window)
+{
+    int width, height;
+    glfwGetFramebufferSize(window, &width,&height);
+
+    glGenFramebuffers(1, &shadowBuffer);
+
+    glGenTextures(1, &shadowTex);
+    glBindTexture(GL_TEXTURE_2D, shadowTex);
+    glTexImage2D(GL_TEXTURE_2D, 0 ,GL_DEPTH_COMPONENT32, width, height, 0, GL_DEPTH_COMPONENT, GL_FLOAT, 0);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+}
