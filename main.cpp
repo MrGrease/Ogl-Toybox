@@ -18,6 +18,7 @@
 #include "Scenes/SolarSystem.h"
 #include "Scenes/ShadedTorus.h"
 #include "Scenes/FirstShadows.h"
+#include "Scenes/SecondShadows.h"
 #include "Mesh/Sphere.h"
 #include "Mesh/Torus.h"
 void drawMenu(int& argument)
@@ -40,7 +41,7 @@ void drawMenu(int& argument)
 		std::cout << "8. Launch Audio example\n";
 		std::cout << "9. Exit\n";
 
-		std::cin >> selection;
+		//std::cin >> selection;
 
 		assetManager* asman = assetManager::getInstance();
 		glScene* scene = nullptr;
@@ -76,7 +77,7 @@ void drawMenu(int& argument)
 			break;
 		case 7:
 			std::cout << "Launching" << std::endl;
-			scene = new FirstShadows();
+			scene = new SecondShadows();
 			scene->launchProgram();
 			delete scene;
 		case 8:

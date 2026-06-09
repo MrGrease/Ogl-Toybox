@@ -1,5 +1,7 @@
 #pragma once
 
+inline constexpr float toRadians(float degrees) { return (degrees * 2.0f * 3.14159f) / 360.0f; }
+
 // gold material properties
 inline constexpr float matAmbArr[4] = { 0.2473f, 0.1995f, 0.0745f, 1.0f };
 inline constexpr float matDifArr[4] = { 0.7516f, 0.6065f, 0.2265f, 1.0f };

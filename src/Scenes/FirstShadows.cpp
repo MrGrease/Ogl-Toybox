@@ -8,7 +8,7 @@
 #include "MemoryManagers/assetManager.h"
 #include "Utils/constants.h"
 
-float toRadians(float degrees) { return (degrees * 2.0f * 3.14159f) / 360.0f; }
+
 void FirstShadows::renderLoop(GLFWwindow* window, double currentTime, renderState& state)
 {
 	glClear(GL_DEPTH_BUFFER_BIT);
