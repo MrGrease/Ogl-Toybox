@@ -44,7 +44,8 @@ private:
 	};
 
 	// shadow-related variables
-	int screenSizeX, screenSizeY;
+	int shadowTextX = 2000; 
+	int shadowTextY = 2000;
 	GLuint shadowTex, shadowBuffer;
 	glm::mat4 lightVmatrix;
 	glm::mat4 lightPmatrix;
@@ -63,4 +64,6 @@ private:
 
 
 	float planeDegree = -61;
+
+	bool displayShadowMap = false;
 };

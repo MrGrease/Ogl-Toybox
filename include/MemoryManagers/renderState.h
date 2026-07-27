@@ -11,7 +11,9 @@ struct renderState
 {
 	long vertexCounts[4] = { 36,0,0 };
 
-	GLuint renderingProgram,altProgram;
+	GLuint renderingProgram,altProgram;//two main programs
+	GLuint programs[numPrograms];//anything extra
+	
 	GLuint vao[numVAOs];
 	GLuint vbo[numVBOs];
 
@@ -25,4 +27,7 @@ struct renderState
 
 	double lastUpdate = 0.5;
 
+	bool viewPortSizeUpdated = false;
+
+	int sizeX, sizeY;
 };

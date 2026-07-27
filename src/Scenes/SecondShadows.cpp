@@ -26,20 +26,36 @@ void SecondShadows::renderLoop(GLFWwindow* window, double currentTime, renderSta
 	glClear(GL_DEPTH_BUFFER_BIT);
 
 	//setup view and perspective matrix from the light point of view for pass 1
-
 	lightVmatrix = glm::lookAt(sceneLights[0].position, origin, up);
-	lightPmatrix = glm::perspective(toRadians(60.0f), state.aspect, 0.1f, 1000.0f);
+	lightPmatrix = glm::perspective(toRadians(120.0f), state.aspect, 0.1f, 1000.0f);
 
-	glBindFramebuffer(GL_FRAMEBUFFER, shadowBuffer);
-	glFramebufferTexture(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, shadowTex, 0);
-	glDrawBuffer(GL_NONE);
+	if (displayShadowMap)
+	{
+		glBindFramebuffer(GL_FRAMEBUFFER, 0);
+		glDrawBuffer(GL_FRONT);
 
-	glEnable(GL_DEPTH_TEST);
+		glEnable(GL_DEPTH_TEST);
 
-	glEnable(GL_POLYGON_OFFSET_FILL);
-	glPolygonOffset(2.0f, 4.0f);
+		glEnable(GL_POLYGON_OFFSET_FILL);
+		glPolygonOffset(2.0f, 4.0f);
 
-	passOne(state);
+		passOne(state);
+		return;
+	}
+	else
+	{
+		glBindFramebuffer(GL_FRAMEBUFFER, shadowBuffer);
+		glFramebufferTexture(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, shadowTex, 0);
+
+		glDrawBuffer(GL_NONE);
+
+		glEnable(GL_DEPTH_TEST);
+
+		glEnable(GL_POLYGON_OFFSET_FILL);
+		glPolygonOffset(2.0f, 4.0f);
+
+		passOne(state);
+	}
 
 	glDisable(GL_POLYGON_OFFSET_FILL);
 
@@ -56,6 +72,12 @@ void SecondShadows::initOpenglProgram(GLFWwindow* window, renderState& state)
 {
 	setupRenderData(state);
 	setupShadowBuffers(window);
+
+	int width, height;
+	glfwGetFramebufferSize(window, &width, &height);
+
+	state.sizeX = width;
+	state.sizeY = height;
 
 	//
 	//Handle Shader
@@ -119,10 +141,63 @@ void SecondShadows::initOpenglProgram(GLFWwindow* window, renderState& state)
 			<< infoLog.data() << std::endl;
 	}
 
+	//extra shader to render depth buffer
+	state.programs[0] = glCreateProgram();
+
+	std::filesystem::path depthBufferShaderPath(asman->shaderHome / "fsshadowmapdraw.glsl");
+
+	std::string fragShaderContent15 = asman->readShaderFile(depthBufferShaderPath);
+
+	vShader = glCreateShader(GL_VERTEX_SHADER);
+	fShader = glCreateShader(GL_FRAGMENT_SHADER);
+
+	vsrc = vertShaderContent.c_str();
+	glShaderSource(vShader, 1, &vsrc, nullptr);
+
+	fsrc = fragShaderContent15.c_str();
+	glShaderSource(fShader, 1, &fsrc, nullptr);
+
+	glCompileShader(vShader);
+	glCompileShader(fShader);
+
+	glAttachShader(state.programs[0], vShader);
+	glAttachShader(state.programs[0], fShader);
+	glLinkProgram(state.programs[0]);
+
+	success = 0;
+	glGetShaderiv(vShader, GL_COMPILE_STATUS, &success);
+
+	if (!success)
+	{
+		GLint logLength = 0;
+		glGetShaderiv(vShader, GL_INFO_LOG_LENGTH, &logLength);
+
+		std::vector<char> infoLog(logLength);
+		glGetShaderInfoLog(vShader, logLength, nullptr, infoLog.data());
+
+		std::cerr << "ERROR::SHADER_COMPILATION_FAILED\n"
+			<< "Shader: " << "" << "\n"
+			<< infoLog.data() << std::endl;
+	}
+	glGetShaderiv(fShader, GL_COMPILE_STATUS, &success);
+
+	if (!success)
+	{
+		GLint logLength = 0;
+		glGetShaderiv(fShader, GL_INFO_LOG_LENGTH, &logLength);
+
+		std::vector<char> infoLog(logLength);
+		glGetShaderInfoLog(fShader, logLength, nullptr, infoLog.data());
+
+		std::cerr << "ERROR::SHADER_COMPILATION_FAILED\n"
+			<< "Shader: " << "" << "\n"
+			<< infoLog.data() << std::endl;
+	}
+
 	state.altProgram = glCreateProgram();
 
 	std::filesystem::path vertShaderPath2(asman->shaderHome / "vsblinphongshadow.glsl");
-	std::filesystem::path fragShaderPath2(asman->shaderHome / "fragblinphongshadowsoft.glsl");
+	std::filesystem::path fragShaderPath2(asman->shaderHome / "fragblinphongshadowsoftPCSS.glsl");
 
 	std::string vertShaderContent2 = asman->readShaderFile(vertShaderPath2);
 	std::string fragShaderContent2 = asman->readShaderFile(fragShaderPath2);
@@ -396,24 +471,21 @@ void SecondShadows::setupRenderData(renderState& state)
 }
 
 void SecondShadows::setupShadowBuffers(GLFWwindow* window) {
-	int width, height;
-	glfwGetFramebufferSize(window,&width,&height);
-	screenSizeX = width;
-	screenSizeY = height;
 
 	glGenFramebuffers(1, &shadowBuffer);
-
 	glGenTextures(1, &shadowTex);
 	glBindTexture(GL_TEXTURE_2D, shadowTex);
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT32, screenSizeX, screenSizeY, 0, GL_DEPTH_COMPONENT, GL_FLOAT, 0);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT32, shadowTextX, shadowTextY, 0, GL_DEPTH_COMPONENT, GL_FLOAT, 0);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+	//glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_NONE);
+	//glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
 }
+
 void SecondShadows::grabEvent(GLFWwindow* win)
 {
 	void* raw = glfwGetWindowUserPointer(win);
@@ -457,6 +529,15 @@ void SecondShadows::grabEvent(GLFWwindow* win)
 		planeDegree -= 1;
 	}
 
+	if (glfwGetKey(win, GLFW_KEY_2) == GLFW_PRESS)
+	{
+		displayShadowMap = true;
+	}
+	if (glfwGetKey(win, GLFW_KEY_3) == GLFW_PRESS)
+	{
+		displayShadowMap = false;
+	}
+
 }
 
 void SecondShadows::window_size_callback(GLFWwindow* win, int newWidth, int newHeight)
@@ -466,6 +547,14 @@ void SecondShadows::window_size_callback(GLFWwindow* win, int newWidth, int newH
 	state->aspect = (float)newWidth / (float)newHeight;
 	glViewport(0, 0, newWidth, newHeight);
 	state->pMat = glm::perspective(1.0472f, state->aspect, 0.1f, 1000.0f);
+
+	state->width = newWidth;
+	state->height = newHeight;
+
+	state->viewPortSizeUpdated = true;
+
+	state->sizeX = newWidth;
+	state->sizeY = newHeight;
 }
 
 void SecondShadows::launchProgram()
@@ -540,7 +629,15 @@ void SecondShadows::installLights(GLuint renderingProgram)
 
 void SecondShadows::passOne(renderState& state) {
 
-	glUseProgram(state.renderingProgram);
+	glViewport(0, 0, shadowTextX, shadowTextY);
+
+	if (displayShadowMap) {
+		glUseProgram(state.programs[0]);
+	}
+	else
+	{
+		glUseProgram(state.renderingProgram);
+	}
 
 	float radius = 2.0f;
 
@@ -558,7 +655,9 @@ void SecondShadows::passOne(renderState& state) {
 	state.mMat = glm::rotate(state.mMat, toRadians(25.0f), glm::vec3(1.0f, 0.0f, 0.0f));
 
 	shadowMVP1 = lightPmatrix * lightVmatrix * state.mMat;
-	GLuint sLoc = glGetUniformLocation(state.renderingProgram, "shadowMVP");
+
+	GLuint sLoc = displayShadowMap ? glGetUniformLocation(state.programs[0], "shadowMVP") : glGetUniformLocation(state.renderingProgram, "shadowMVP");
+
 	glUniformMatrix4fv(sLoc, 1, GL_FALSE, glm::value_ptr(shadowMVP1));
 
 	glClear(GL_DEPTH_BUFFER_BIT);
@@ -594,6 +693,8 @@ void SecondShadows::passOne(renderState& state) {
 //++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 void SecondShadows::passTwo(renderState& state) {
+	glViewport(0, 0, state.sizeX, state.sizeY);
+
 	glUseProgram(state.altProgram);
 
 	state.mLoc = glGetUniformLocation(state.altProgram, "m_matrix");

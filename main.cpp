@@ -21,6 +21,7 @@
 #include "Scenes/SecondShadows.h"
 #include "Mesh/Sphere.h"
 #include "Mesh/Torus.h"
+#include "Scenes/CubeMaps.h"
 void drawMenu(int& argument)
 {
 	uint16_t selection = 7;
@@ -86,6 +87,11 @@ void drawMenu(int& argument)
 			scene->launchProgram();
 			delete scene;
 		case 9:
+			std::cout << "Launching" << std::endl;
+			scene = new CubeMaps();
+			scene->launchProgram();
+			delete scene;
+		case 99:
 			std::cout << "Bye!" << std::endl;
 			break;
 		default:

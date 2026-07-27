@@ -25,7 +25,7 @@ set(SRC_FILES
     src/Scenes/SoftShadows.cpp
     src/Scenes/solarSystem.cpp
     src/Scenes/SecondShadows.cpp
-)
+    src/Scenes/CubeMaps.cpp)
 
 add_executable(${PROJECT_NAME} main.cpp ${SRC_FILES})
 
