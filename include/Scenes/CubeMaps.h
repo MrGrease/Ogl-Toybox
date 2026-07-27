@@ -9,4 +9,7 @@ public:
 	void grabEvent(GLFWwindow* win);
 	void launchProgram();
 	static void window_size_callback(GLFWwindow* win, int newWidth, int newHeight);
+
+private:
+	int currentTextureIndex = 10;
 };

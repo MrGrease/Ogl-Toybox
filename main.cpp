@@ -24,12 +24,12 @@
 #include "Scenes/CubeMaps.h"
 void drawMenu(int& argument)
 {
-	uint16_t selection = 7;
+	uint16_t selection = -1;
 	
 	if (argument != -1)
 		selection = argument;
 
-	while (selection != 9)
+	while (selection != 99)
 	{
 		std::cout << "\nPlease make a selection\n";
 		std::cout << "1. List textures in directory\n";
@@ -40,9 +40,10 @@ void drawMenu(int& argument)
 		std::cout << "6. Launch Gouraud shading example\n";
 		std::cout << "7. Launch Shadows example\n";
 		std::cout << "8. Launch Audio example\n";
-		std::cout << "9. Exit\n";
+		std::cout << "9. Cube map\n";
+		std::cout << "99. Exit\n";
 
-		//std::cin >> selection;
+		std::cin >> selection;
 
 		assetManager* asman = assetManager::getInstance();
 		glScene* scene = nullptr;
@@ -81,16 +82,19 @@ void drawMenu(int& argument)
 			scene = new SecondShadows();
 			scene->launchProgram();
 			delete scene;
+			break;
 		case 8:
 			std::cout << "Launching" << std::endl;
 			scene = new AudioPlayground();
 			scene->launchProgram();
 			delete scene;
+			break;
 		case 9:
 			std::cout << "Launching" << std::endl;
 			scene = new CubeMaps();
 			scene->launchProgram();
 			delete scene;
+			break;
 		case 99:
 			std::cout << "Bye!" << std::endl;
 			break;

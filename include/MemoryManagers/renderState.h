@@ -9,7 +9,7 @@
 
 struct renderState
 {
-	long vertexCounts[4] = { 36,0,0 };
+	long vertexCounts[4] = { 36,36,0 };
 
 	GLuint renderingProgram,altProgram;//two main programs
 	GLuint programs[numPrograms];//anything extra
